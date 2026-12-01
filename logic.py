@@ -71,9 +71,18 @@ def relatives(people, spouses, pid):
     return result
 
 
-def roots(people):
-    """الجذور: من ليس له أب ولا أم (أجداد العائلة)."""
-    return sorted((p for p in people.values() if not p["father_id"] and not p["mother_id"]),
+def roots(people, spouses=None):
+    """الجذور (أجداد العائلة): من ليس له أب ولا أم.
+    نستثني من تزوّج من خارج الشجرة (زوج/زوجة بلا أبوين وشريكه له أبوان)،
+    فيظهر في صفحة شريكه فقط ولا يظهر في الرئيسية."""
+    spouses = spouses or {}
+
+    def married_in(p):
+        return any(people[s]["father_id"] or people[s]["mother_id"]
+                   for s in spouses.get(p["id"], ()) if s in people)
+
+    return sorted((p for p in people.values()
+                   if not p["father_id"] and not p["mother_id"] and not married_in(p)),
                   key=lambda p: p["id"])
 
 

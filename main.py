@@ -107,8 +107,13 @@ class FamilyApp:
         self.profile = rows[0] if rows else {}
         if config.ADMIN_ONLY and not (self.profile.get("role") == "admin"
                                       and self.profile.get("is_approved")):
+            if not self.profile:
+                why = "لا يوجد ملف لهذا الحساب"
+            else:
+                why = (f"الدور: {self.profile.get('role')} — موافَق عليه: "
+                       f"{'نعم' if self.profile.get('is_approved') else 'لا'}")
             self.logout()
-            self.snack("هذا التطبيق مخصص للمشرف فقط")
+            self.snack(f"هذا التطبيق مخصص للمشرف فقط ({why})")
             return
         if not self.profile.get("is_approved"):
             self.reset(self.pending_view)
@@ -238,7 +243,7 @@ class FamilyApp:
         items.append(ft.PopupMenuItem(text="تسجيل الخروج", icon=ft.icons.LOGOUT, on_click=self.logout))
         appbar = ft.AppBar(title=ft.Text("شجرة العائلة", weight=BOLD, color=TXT), center_title=True,
                            bgcolor=BAR, actions=[bell, ft.PopupMenuButton(items=items, icon_color=TXT)])
-        roots = L.roots(self.people)
+        roots = L.roots(self.people, self.spouses)
         if roots:
             body = ft.GridView(
                 runs_count=2, child_aspect_ratio=1.0, spacing=12, run_spacing=12, padding=12, expand=True,
