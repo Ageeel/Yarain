@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -42,12 +42,45 @@ jobs:
           pip install -r requirements.txt
           pip install flet==0.23.2
 
-      - name: Build Flet APK
+      - name: Build Flet APK (English name)
         run: |
-          flet build apk --verbose --product "يارين" --project yareen --org com.ageeel
+          flet build apk --verbose --product "Yareen" --project yareen --org com.ageeel
+
+      - name: Rename app to Arabic
+        run: |
+          set -e
+          wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar -O apktool.jar
+
+          APK=$(ls build/apk/*.apk | head -n 1)
+          echo "Using $APK"
+
+          java -jar apktool.jar d -s -f "$APK" -o out
+
+          cat > rename.py << 'PYEOF'
+          import re
+          path = "out/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              s = f.read()
+          name = "\u064a\u0627\u0631\u064a\u0646"
+          s2 = re.sub(r'(<application[^>]*?android:label=")[^"]*(")', lambda m: m.group(1) + name + m.group(2), s, count=1)
+          if s2 == s:
+              print("WARNING: label not changed")
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(s2)
+          print("Label updated")
+          PYEOF
+          python rename.py
+
+          java -jar apktool.jar b out -o unsigned.apk
+
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          $BT/zipalign -p -f 4 unsigned.apk aligned.apk
+
+          keytool -genkey -v -keystore my.keystore -alias app -keyalg RSA -keysize 2048 -validity 10000 -storepass android -keypass android -dname "CN=Yareen"
+          $BT/apksigner sign --ks my.keystore --ks-pass pass:android --key-pass pass:android --out Yareen.apk aligned.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: build/apk/*.apk
+          name: Yareen-apk
+          path: Yareen.apk
