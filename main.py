@@ -16,6 +16,9 @@ from common import (BAR, BG, BOLD, CONTACT_FIELDS, CONTACT_ICONS, LABEL, MARRIAG
 class FamilyApp:
     def __init__(self, page: ft.Page):
         self.page = page
+        page.fonts = {"AppFont":"ar.ttf"}
+        page.theme = ft.Theme(font_family="font")
+
         self.sb = create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
         self.uid = None
         self.profile = {}
@@ -178,7 +181,7 @@ class FamilyApp:
 
         btn.on_click, toggle.on_click = submit, flip
         return ft.View("/login", [ft.Column([
-            ft.Icon(ft.icons.FAMILY_RESTROOM, size=64, color=TXT),
+            ft.Image(src="icon.png", width=96, height=96, fit=ft.ImageFit.CONTAIN),
             ft.Text("شجرة العائلة", size=24, weight=BOLD, color=TXT),
             name, email, pw, msg, btn, toggle],
             horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12)],
