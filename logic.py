@@ -77,16 +77,10 @@ def roots(people, spouses=None):
     فيظهر في صفحة شريكه فقط ولا يظهر في الرئيسية."""
     spouses = spouses or {}
 
-    # إن وُجد أشخاص معلَّمون "يظهر في الرئيسية" فهم الأجداد فقط (مع زوجاتهم بلا أبوين)
+    # إن وُجد أشخاص معلَّمون "يظهر في الرئيسية" فهم وحدهم يظهرون (بدون إضافة تلقائية لأحد)
     flagged = [p for p in people.values() if p.get("show_on_home")]
     if flagged:
-        ids = {p["id"] for p in flagged}
-        for p in flagged:
-            for s in spouses.get(p["id"], ()):
-                sp = people.get(s)
-                if sp and not sp["father_id"] and not sp["mother_id"]:
-                    ids.add(s)
-        return sorted((people[i] for i in ids), key=lambda p: p["id"])
+        return sorted(flagged, key=lambda p: p["id"])
 
     def married_in(p):
         return any(people[s]["father_id"] or people[s]["mother_id"]
