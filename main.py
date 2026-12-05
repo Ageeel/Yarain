@@ -415,6 +415,9 @@ class FamilyApp:
             return f[key]
 
         deceased = ft.Switch(label="متوفى", value=bool(p.get("is_deceased")))
+        home_sw = ft.Switch(label="يظهر في الرئيسية (من أجداد العائلة)",
+                            value=bool(p.get("show_on_home")),
+                            visible=bool(self.is_admin and "show_on_home" in p))
         mcs = []
         for m in self.marriages:
             if pid in (m["person1_id"], m["person2_id"]):
@@ -430,7 +433,8 @@ class FamilyApp:
         controls = [
             tf("ar_name", "الاسم بالعربي", p), tf("en_name", "الاسم بالإنجليزي", p),
             tf("birth_date", "تاريخ الميلاد (2000-05-17)", p), tf("birth_place", "مكان الميلاد", p),
-            tf("living_at", "يسكن في", p), deceased, tf("death_date", "تاريخ الوفاة (2000-05-17)", p),
+            tf("living_at", "يسكن في", p), deceased, home_sw,
+            tf("death_date", "تاريخ الوفاة (2000-05-17)", p),
             ft.Divider(),
             tf("education_level", "المستوى التعليمي", about), tf("studied_at", "درس في", about),
             tf("job", "الوظيفة", about), tf("interests", "الاهتمامات", about),
@@ -459,10 +463,12 @@ class FamilyApp:
             if not dead:
                 dd = None
             try:
-                self.sb.table("persons").update({
-                    "ar_name": n("ar_name"), "en_name": n("en_name"), "birth_date": bd,
-                    "birth_place": n("birth_place"), "living_at": n("living_at"),
-                    "is_deceased": dead, "death_date": dd}).eq("id", pid).execute()
+                upd = {"ar_name": n("ar_name"), "en_name": n("en_name"), "birth_date": bd,
+                       "birth_place": n("birth_place"), "living_at": n("living_at"),
+                       "is_deceased": dead, "death_date": dd}
+                if home_sw.visible:
+                    upd["show_on_home"] = bool(home_sw.value)
+                self.sb.table("persons").update(upd).eq("id", pid).execute()
                 self.save_one("about_persons", pid, {k: n(k) for k in (
                     "about_me", "interests", "studied_at", "job", "education_level")})
                 self.save_one("contacts", pid, {k: n(k) for k, _ in CONTACT_FIELDS})
@@ -573,7 +579,12 @@ class FamilyApp:
 
         base = {"ar_name": name, "gender": g}
         if code == "new":
-            ins(base)
+            try:
+                ins({**base, "show_on_home": True})
+            except Exception as ex:
+                if "show_on_home" not in str(ex):
+                    raise
+                ins(base)          # العمود غير موجود بعد في القاعدة
         else:
             r = self.people[ref]
             if code in ("father", "mother"):
