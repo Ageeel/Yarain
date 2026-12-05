@@ -14,3 +14,6 @@ ADMIN_ONLY = True
 
 # نسخة تصميم صفحة التفاصيل: "coin_version" (بطاقات زرقاء) أو "classic" (القديم)
 DETAILS_VERSION = "coin_version"
+
+# يظهر في القائمة لتعرف أي نسخة تعمل على هاتفك
+APP_VERSION = "1.0.3"

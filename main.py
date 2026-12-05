@@ -241,6 +241,7 @@ class FamilyApp:
                 ft.PopupMenuItem(text="الأعضاء", icon=ft.icons.GROUP,
                                  on_click=lambda e: self.go(self.members_view))]
         items.append(ft.PopupMenuItem(text="تسجيل الخروج", icon=ft.icons.LOGOUT, on_click=self.logout))
+        items.append(ft.PopupMenuItem(text=f"الإصدار {config.APP_VERSION}", disabled=True))
         appbar = ft.AppBar(title=ft.Text("شجرة العائلة", weight=BOLD, color=TXT), center_title=True,
                            bgcolor=BAR, actions=[bell, ft.PopupMenuButton(items=items, icon_color=TXT)])
         roots = L.roots(self.people, self.spouses)
@@ -564,6 +565,12 @@ class FamilyApp:
         def ins(row):
             return self.sb.table("persons").insert(row).execute().data[0]["id"]
 
+        def undo(new_id):
+            try:
+                self.sb.table("persons").delete().eq("id", new_id).execute()
+            except Exception:
+                pass
+
         base = {"ar_name": name, "gender": g}
         if code == "new":
             ins(base)
@@ -571,11 +578,15 @@ class FamilyApp:
             r = self.people[ref]
             if code in ("father", "mother"):
                 new = ins(base)
-                self.sb.table("persons").update({code + "_id": new}).eq("id", ref).execute()
-                other = r["mother_id" if code == "father" else "father_id"]
-                self.reload()
-                if other:
-                    self.add_marriage(new, other)
+                try:
+                    self.sb.table("persons").update({code + "_id": new}).eq("id", ref).execute()
+                    other = r["mother_id" if code == "father" else "father_id"]
+                    self.reload()
+                    if other:
+                        self.add_marriage(new, other)
+                except Exception:
+                    undo(new)      # لا نترك شخصًا يتيمًا إن فشلت الخطوة التالية
+                    raise
             elif code == "sibling":
                 ins({**base, "father_id": r["father_id"], "mother_id": r["mother_id"]})
             elif code == "child":
@@ -583,8 +594,12 @@ class FamilyApp:
                 ins({**base, "father_id": fa, "mother_id": mo})
             elif code == "spouse":
                 new = ins(base)
-                self.reload()
-                self.add_marriage(ref, new)
+                try:
+                    self.reload()
+                    self.add_marriage(ref, new)
+                except Exception:
+                    undo(new)      # فشل تسجيل الزواج: نحذف الشخص حتى لا يظهر وحده في الرئيسية
+                    raise
         self.reload()
         return None
 
