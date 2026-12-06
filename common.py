@@ -45,8 +45,16 @@ def bg_gradient():
                              colors=["#FFFFFF", "#D6E4FA"])
 
 
+def _rtl(cls, *a, **kw):
+    """ينشئ العنصر باتجاه يمين-يسار؛ إن لم يدعم هذا الإصدار الخاصية يعود للإنشاء العادي."""
+    try:
+        return cls(*a, rtl=True, **kw)
+    except TypeError:
+        return cls(*a, **kw)
+
+
 def field(*a, **kw):
-    """حقل نص بألوان سوداء واضحة وحواف منحنية."""
+    """حقل نص: ألوان سوداء، حواف منحنية، واتجاه يمين-يسار."""
     kw.setdefault("color", "black")
     kw.setdefault("border_color", "black")
     kw.setdefault("focused_border_color", BLUE)
@@ -55,7 +63,8 @@ def field(*a, **kw):
     kw.setdefault("border_radius", 14)
     kw.setdefault("filled", True)
     kw.setdefault("fill_color", "white")
-    return ft.TextField(*a, **kw)
+    kw.setdefault("text_align", ft.TextAlign.RIGHT)
+    return _rtl(ft.TextField, *a, **kw)
 
 
 def dd(*a, **kw):
@@ -64,7 +73,7 @@ def dd(*a, **kw):
     kw.setdefault("filled", True)
     kw.setdefault("fill_color", "white")
     kw.setdefault("border_color", "black")
-    return ft.Dropdown(*a, **kw)
+    return _rtl(ft.Dropdown, *a, **kw)
 
 
 def header(title, actions=None, back=None):
