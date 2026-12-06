@@ -65,3 +65,26 @@ def dd(*a, **kw):
     kw.setdefault("fill_color", "white")
     kw.setdefault("border_color", "black")
     return ft.Dropdown(*a, **kw)
+
+
+def header(title, actions=None, back=None):
+    """شريط علوي بتدرج لوني (بديل AppBar). back: دالة الرجوع أو None."""
+    items = [ft.IconButton(ft.icons.ARROW_BACK, icon_color="white", on_click=back)
+             if back else ft.Container(width=48),
+             ft.Text(title, size=19, weight=ft.FontWeight.BOLD, color="white", expand=True,
+                     text_align=ft.TextAlign.CENTER, max_lines=1,
+                     overflow=ft.TextOverflow.ELLIPSIS)]
+    items += list(actions) if actions else [ft.Container(width=48)]
+    row = ft.Row(items, vertical_alignment=ft.CrossAxisAlignment.CENTER, spacing=0)
+    safe = getattr(ft, "SafeArea", None)          # يبعد الشريط عن شريط حالة الهاتف
+    inner = safe(content=row, bottom=False) if safe else ft.Container(row, padding=ft.padding.only(top=24))
+    return ft.Container(
+        inner, shadow=SHADOW, padding=ft.padding.symmetric(horizontal=4, vertical=4),
+        gradient=ft.LinearGradient(begin=ft.alignment.center_left, end=ft.alignment.center_right,
+                                   colors=[BLUE, "#2E74E0"]))
+
+
+def page_view(route, title, body, actions=None, back=None, fab=None):
+    return ft.View(route, [header(title, actions, back),
+                           ft.Container(body, gradient=bg_gradient(), expand=True)],
+                   bgcolor=BLUE, padding=0, spacing=0, floating_action_button=fab)

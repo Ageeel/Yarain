@@ -10,8 +10,8 @@ import coin_version
 import logic as L
 
 from common import (BAR, BG, BOLD, CONTACT_FIELDS, CONTACT_ICONS, LABEL, MARRIAGE_STATUS,
-                    MSG_TYPES, OCC_TYPES, SHADOW, TXT, bg_gradient, contact_url, dd, err,
-                    field)
+                    MSG_TYPES, OCC_TYPES, SHADOW, TXT, BLUE, bg_gradient, contact_url, dd, err,
+                    field, page_view)
 
 
 class FamilyApp:
@@ -25,7 +25,7 @@ class FamilyApp:
         self.upload_pid = None
         self.picker = ft.FilePicker(on_result=self.on_pick)
         page.overlay.append(self.picker)
-        page.title = "شجرة العائلة"
+        page.title = "أسرة يارين"
         page.rtl = True
         page.bgcolor = BG
         page.theme_mode = ft.ThemeMode.LIGHT
@@ -80,8 +80,8 @@ class FamilyApp:
         self.page.update()
 
     def simple_view(self, text):
-        return ft.View("/msg", [ft.Container(ft.Text(text, size=16), padding=24)], bgcolor=BG,
-                       appbar=ft.AppBar(title=ft.Text("شجرة العائلة"), bgcolor=BAR))
+        return page_view("/msg", "أسرة يارين", ft.Container(ft.Text(text, size=16), padding=24),
+                         back=self.back)
 
     # ---------------- الدخول ----------------
     def start(self):
@@ -183,7 +183,7 @@ class FamilyApp:
         card = ft.Container(
             ft.Column([
                 ft.Image(src="icon.png", width=96, height=96, fit=ft.ImageFit.CONTAIN),
-                ft.Text("شجرة العائلة", size=24, weight=BOLD, color=TXT),
+                ft.Text("أسرة يارين", size=24, weight=BOLD, color=TXT),
                 name, email, pw, msg, btn, toggle],
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12),
             bgcolor="white", border_radius=24, padding=24, shadow=SHADOW,
@@ -217,9 +217,13 @@ class FamilyApp:
                 ft.Image(src=self.avatar(p), fit=ft.ImageFit.COVER, left=0, top=0, right=0, bottom=0,
                          error_content=ft.Icon(ft.icons.PERSON, size=64, color="#9AA5AD")),
                 ft.Container(
-                    left=8, right=8, bottom=8, bgcolor=LABEL, border_radius=12,
-                    padding=ft.padding.symmetric(vertical=12, horizontal=6),
-                    content=ft.Text(p["ar_name"], size=15, weight=BOLD, color=TXT, max_lines=2,
+                    left=10, right=10, bottom=10, border_radius=14, shadow=SHADOW,
+                    gradient=ft.LinearGradient(begin=ft.alignment.center_left,
+                                               end=ft.alignment.center_right,
+                                               colors=["#FFFFFF", "#DCE8FA"]),
+                    border=ft.border.all(1, "#9DB8E8"),
+                    padding=ft.padding.symmetric(vertical=10, horizontal=8),
+                    content=ft.Text(p["ar_name"], size=16, weight=BOLD, color=BLUE, max_lines=2,
                                     text_align=ft.TextAlign.CENTER,
                                     overflow=ft.TextOverflow.ELLIPSIS))]))
 
@@ -236,7 +240,7 @@ class FamilyApp:
     def home_view(self):
         n = self.unread_count()
         bell = ft.Stack([
-            ft.IconButton(ft.icons.NOTIFICATIONS_OUTLINED, icon_color=TXT,
+            ft.IconButton(ft.icons.NOTIFICATIONS_OUTLINED, icon_color="white",
                           on_click=lambda e: self.go(self.notifications_view)),
             ft.Container(ft.Text(str(n), size=10, color="white"), bgcolor="red", border_radius=9,
                          padding=ft.padding.symmetric(horizontal=5, vertical=1),
@@ -251,8 +255,7 @@ class FamilyApp:
                                  on_click=lambda e: self.go(self.members_view))]
         items.append(ft.PopupMenuItem(text="تسجيل الخروج", icon=ft.icons.LOGOUT, on_click=self.logout))
         items.append(ft.PopupMenuItem(text=f"الإصدار {config.APP_VERSION}", disabled=True))
-        appbar = ft.AppBar(title=ft.Text("شجرة العائلة", weight=BOLD, color=TXT), center_title=True,
-                           bgcolor=BAR, actions=[bell, ft.PopupMenuButton(items=items, icon_color=TXT)])
+        actions = [bell, ft.PopupMenuButton(items=items, icon_color="white")]
         roots = L.roots(self.people, self.spouses)
         if roots:
             body = ft.GridView(
@@ -264,9 +267,9 @@ class FamilyApp:
                                         text_align=ft.TextAlign.CENTER, color=TXT),
                                 alignment=ft.alignment.center, expand=True, padding=24)
         body = ft.Container(body, gradient=bg_gradient(), expand=True)
-        return ft.View("/", [body], appbar=appbar, bgcolor=BG, padding=0,
-                       floating_action_button=ft.FloatingActionButton(
-                           icon=ft.icons.ADD, on_click=lambda e: self.add_dialog(None)))
+        return page_view("/", "أسرة يارين", body, actions=actions,
+                         fab=ft.FloatingActionButton(
+                             icon=ft.icons.ADD, on_click=lambda e: self.add_dialog(None)))
 
     # ---------------- صفحة الفرد ----------------
     def fetch_one(self, table, pid):
@@ -367,12 +370,11 @@ class FamilyApp:
             ft.OutlinedButton("رسالة عن هذا الشخص", icon=ft.icons.MAIL_OUTLINE,
                               on_click=lambda e: self.message_dialog(pid))], wrap=True))
 
-        actions = [ft.IconButton(ft.icons.EDIT, tooltip="تعديل", icon_color=TXT,
+        actions = [ft.IconButton(ft.icons.EDIT, tooltip="تعديل", icon_color="white",
                                  on_click=lambda e: self.go(self.edit_view, pid))] if can else []
-        return ft.View(f"/person/{pid}", [ft.ListView(sections, expand=True, spacing=10, padding=12)],
-                       appbar=ft.AppBar(title=ft.Text(p["ar_name"], color=TXT), bgcolor=BAR,
-                                        center_title=True, actions=actions),
-                       bgcolor=BG, padding=0)
+        return page_view(f"/person/{pid}", p["ar_name"],
+                         ft.ListView(sections, expand=True, spacing=10, padding=12),
+                         actions=actions, back=self.back)
 
     def occasion_card(self, o, hearted):
         def toggle(e):
@@ -493,9 +495,7 @@ class FamilyApp:
                 self.snack(err(ex))
 
         controls.append(ft.ElevatedButton("حفظ", icon=ft.icons.SAVE, on_click=save))
-        return ft.View(f"/edit/{pid}", [ft.ListView(controls, expand=True, spacing=10, padding=12)],
-                       appbar=ft.AppBar(title=ft.Text("تعديل البيانات", color=TXT), bgcolor=BAR,
-                                        center_title=True), bgcolor=BG, padding=0)
+        return page_view(f"/edit/{pid}", "تعديل البيانات", ft.ListView(controls, expand=True, spacing=10, padding=12), back=self.back)
 
     # ---------------- رفع الصورة ----------------
     def pick_photo(self, pid):
@@ -677,9 +677,7 @@ class FamilyApp:
                 items.append(ft.Text("لا توجد إشعارات", color="#7B8794"))
         except Exception as ex:
             items.append(ft.Text(err(ex), color="red"))
-        return ft.View("/notifications", [ft.ListView(items, expand=True, spacing=8, padding=12)],
-                       appbar=ft.AppBar(title=ft.Text("الإشعارات", color=TXT), bgcolor=BAR,
-                                        center_title=True), bgcolor=BG, padding=0)
+        return page_view("/notifications", "الإشعارات", ft.ListView(items, expand=True, spacing=8, padding=12), back=self.back)
 
     # ---------------- شاشات المشرف ----------------
     def inbox_view(self):
@@ -708,9 +706,7 @@ class FamilyApp:
                 items.append(ft.Text("لا توجد رسائل", color="#7B8794"))
         except Exception as ex:
             items.append(ft.Text(err(ex), color="red"))
-        return ft.View("/inbox", [ft.ListView(items, expand=True, spacing=8, padding=12)],
-                       appbar=ft.AppBar(title=ft.Text("رسائل الأعضاء", color=TXT), bgcolor=BAR,
-                                        center_title=True), bgcolor=BG, padding=0)
+        return page_view("/inbox", "رسائل الأعضاء", ft.ListView(items, expand=True, spacing=8, padding=12), back=self.back)
 
     def members_view(self):
         items = []
@@ -737,9 +733,7 @@ class FamilyApp:
                     sw, link, ft.ElevatedButton("حفظ", on_click=save)]), padding=12)))
         except Exception as ex:
             items.append(ft.Text(err(ex), color="red"))
-        return ft.View("/members", [ft.ListView(items, expand=True, spacing=8, padding=12)],
-                       appbar=ft.AppBar(title=ft.Text("الأعضاء", color=TXT), bgcolor=BAR,
-                                        center_title=True), bgcolor=BG, padding=0)
+        return page_view("/members", "الأعضاء", ft.ListView(items, expand=True, spacing=8, padding=12), back=self.back)
 
 
 def main(page: ft.Page):

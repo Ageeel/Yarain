@@ -3,7 +3,7 @@
 import flet as ft
 
 import logic as L
-from common import BLUE, BOLD, CONTACT_FIELDS, CONTACT_ICONS, SHADOW, bg_gradient, contact_url, err
+from common import BLUE, BOLD, CONTACT_FIELDS, CONTACT_ICONS, SHADOW, bg_gradient, contact_url, err, page_view
 
 BORDER, BODY, PILL = "#6F9BE0", "#E7EEF9", "#F6F9FE"
 
@@ -168,7 +168,4 @@ def person_view(app, pid):
     body = ft.Container(
         ft.ListView(sections, expand=True, spacing=12, padding=14),
         gradient=bg_gradient(), expand=True)
-    return ft.View(f"/person/{pid}", [body],
-                   appbar=ft.AppBar(title=ft.Text(p["ar_name"], color="white"), bgcolor=BLUE,
-                                    color="white", center_title=True, actions=actions),
-                   bgcolor="#F3F7FD", padding=0)
+    return page_view(f"/person/{pid}", p["ar_name"], body, actions=actions, back=app.back)
