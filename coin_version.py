@@ -3,7 +3,7 @@
 import flet as ft
 
 import logic as L
-from common import BLUE, BOLD, CONTACT_FIELDS, CONTACT_ICONS, contact_url, err
+from common import BLUE, BOLD, CONTACT_FIELDS, CONTACT_ICONS, SHADOW, bg_gradient, contact_url, err
 
 BORDER, BODY, PILL = "#6F9BE0", "#E7EEF9", "#F6F9FE"
 
@@ -20,10 +20,12 @@ def _section(title, icon, body, action=None):
         row += [ft.Container(expand=True), action]
     header = ft.Container(
         ft.Row(row, spacing=8, vertical_alignment=ft.CrossAxisAlignment.CENTER),
-        bgcolor=BLUE, padding=ft.padding.symmetric(horizontal=14, vertical=6))
+        gradient=ft.LinearGradient(begin=ft.alignment.center_left, end=ft.alignment.center_right,
+                                   colors=[BLUE, "#2E74E0"]),
+        padding=ft.padding.symmetric(horizontal=14, vertical=6))
     return ft.Container(
         ft.Column([header, ft.Container(body, bgcolor=BODY, padding=10)], spacing=0),
-        border=ft.border.all(1.5, BORDER), border_radius=12,
+        border=ft.border.all(1.5, BORDER), border_radius=14, shadow=SHADOW,
         clip_behavior=ft.ClipBehavior.ANTI_ALIAS)
 
 
@@ -31,7 +33,7 @@ def _pill(app, text, pid=None, size=15, muted=False):
     return ft.Container(
         ft.Text(text, size=size, weight=BOLD, text_align=ft.TextAlign.CENTER,
                 color="#6B7280" if muted else "black"),
-        bgcolor=PILL, border=ft.border.all(1, BORDER), border_radius=8,
+        bgcolor=PILL, border=ft.border.all(1, BORDER), border_radius=12,
         padding=ft.padding.symmetric(vertical=9, horizontal=6),
         alignment=ft.alignment.center, expand=True, ink=bool(pid),
         on_click=(lambda e, i=pid: app.go(app.person_view, i)) if pid else None)
@@ -70,8 +72,8 @@ def person_view(app, pid):
     img = ft.Container(
         ft.Image(src=app.avatar(p), fit=ft.ImageFit.COVER, width=260, height=280,
                  error_content=ft.Icon(ft.icons.PERSON, size=80, color="#9AA5AD")),
-        width=260, height=280, border=ft.border.all(3, BLUE), border_radius=14,
-        bgcolor="white", clip_behavior=ft.ClipBehavior.ANTI_ALIAS)
+        width=260, height=280, border=ft.border.all(3, BLUE), border_radius=16,
+        bgcolor="white", shadow=SHADOW, clip_behavior=ft.ClipBehavior.ANTI_ALIAS)
     photo = ft.Stack([img], width=260, height=280)
     if can:
         photo.controls.append(ft.IconButton(
@@ -165,9 +167,7 @@ def person_view(app, pid):
                              on_click=lambda e: app.go(app.edit_view, pid))] if can else []
     body = ft.Container(
         ft.ListView(sections, expand=True, spacing=12, padding=14),
-        gradient=ft.LinearGradient(begin=ft.alignment.top_center, end=ft.alignment.bottom_center,
-                                   colors=["#FFFFFF", "#D6E4FA"]),
-        expand=True)
+        gradient=bg_gradient(), expand=True)
     return ft.View(f"/person/{pid}", [body],
                    appbar=ft.AppBar(title=ft.Text(p["ar_name"], color="white"), bgcolor=BLUE,
                                     color="white", center_title=True, actions=actions),

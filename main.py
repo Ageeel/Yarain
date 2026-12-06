@@ -10,15 +10,13 @@ import coin_version
 import logic as L
 
 from common import (BAR, BG, BOLD, CONTACT_FIELDS, CONTACT_ICONS, LABEL, MARRIAGE_STATUS,
-                    MSG_TYPES, OCC_TYPES, TXT, contact_url, err, field)
+                    MSG_TYPES, OCC_TYPES, SHADOW, TXT, bg_gradient, contact_url, dd, err,
+                    field)
 
 
 class FamilyApp:
     def __init__(self, page: ft.Page):
         self.page = page
-        page.fonts = {"AppFont":"ar.ttf"}
-        page.theme = ft.Theme(font_family="font")
-
         self.sb = create_client(config.SUPABASE_URL, config.SUPABASE_KEY)
         self.uid = None
         self.profile = {}
@@ -31,7 +29,8 @@ class FamilyApp:
         page.rtl = True
         page.bgcolor = BG
         page.theme_mode = ft.ThemeMode.LIGHT
-        page.theme = ft.Theme(color_scheme=ft.ColorScheme(
+        page.fonts = {"AppFont": "ar.ttf"}          # الملف: assets/ar.ttf
+        page.theme = ft.Theme(font_family="AppFont", color_scheme=ft.ColorScheme(
             primary="#0B3FA0", on_surface="black", on_surface_variant="black", outline="black"))
         page.padding = 0
         page.on_view_pop = self.back
@@ -180,12 +179,18 @@ class FamilyApp:
                 self.page.update()
 
         btn.on_click, toggle.on_click = submit, flip
-        return ft.View("/login", [ft.Column([
-            ft.Image(src="icon.png", width=96, height=96, fit=ft.ImageFit.CONTAIN),
-            ft.Text("شجرة العائلة", size=24, weight=BOLD, color=TXT),
-            name, email, pw, msg, btn, toggle],
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12)],
-            bgcolor=BG, padding=24, vertical_alignment=ft.MainAxisAlignment.CENTER)
+        btn.style = ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=14))
+        card = ft.Container(
+            ft.Column([
+                ft.Image(src="icon.png", width=96, height=96, fit=ft.ImageFit.CONTAIN),
+                ft.Text("شجرة العائلة", size=24, weight=BOLD, color=TXT),
+                name, email, pw, msg, btn, toggle],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12),
+            bgcolor="white", border_radius=24, padding=24, shadow=SHADOW,
+            animate_opacity=400)
+        return ft.View("/login", [ft.Container(card, gradient=bg_gradient(), expand=True,
+                                               alignment=ft.alignment.center, padding=20)],
+                       bgcolor=BG, padding=0)
 
     def pending_view(self):
         def check(e):
@@ -206,12 +211,13 @@ class FamilyApp:
     # ---------------- الشاشة الرئيسية (شبكة الأجداد) ----------------
     def card(self, p, on_click):
         return ft.Container(
-            bgcolor="white", on_click=on_click, ink=True,
+            bgcolor="white", on_click=on_click, ink=True, border_radius=16, shadow=SHADOW,
+            clip_behavior=ft.ClipBehavior.ANTI_ALIAS,
             content=ft.Stack([
                 ft.Image(src=self.avatar(p), fit=ft.ImageFit.COVER, left=0, top=0, right=0, bottom=0,
                          error_content=ft.Icon(ft.icons.PERSON, size=64, color="#9AA5AD")),
                 ft.Container(
-                    left=8, right=8, bottom=8, bgcolor=LABEL,
+                    left=8, right=8, bottom=8, bgcolor=LABEL, border_radius=12,
                     padding=ft.padding.symmetric(vertical=12, horizontal=6),
                     content=ft.Text(p["ar_name"], size=15, weight=BOLD, color=TXT, max_lines=2,
                                     text_align=ft.TextAlign.CENTER,
@@ -257,6 +263,7 @@ class FamilyApp:
             body = ft.Container(ft.Text("لا توجد بيانات بعد. اضغط + لإضافة أول جد.",
                                         text_align=ft.TextAlign.CENTER, color=TXT),
                                 alignment=ft.alignment.center, expand=True, padding=24)
+        body = ft.Container(body, gradient=bg_gradient(), expand=True)
         return ft.View("/", [body], appbar=appbar, bgcolor=BG, padding=0,
                        floating_action_button=ft.FloatingActionButton(
                            icon=ft.icons.ADD, on_click=lambda e: self.add_dialog(None)))
@@ -428,7 +435,7 @@ class FamilyApp:
                 sp = self.people[sid]
                 wife = sp if sp["gender"] == "F" else p
                 mcs.append((m,
-                            ft.Dropdown(label=f"الزواج من {sp['ar_name']}", value=m["status"],
+                            dd(label=f"الزواج من {sp['ar_name']}", value=m["status"],
                                         options=[ft.dropdown.Option(k, v) for k, v in MARRIAGE_STATUS.items()]),
                             ft.Switch(label=f"إظهار اسم الزوجة ({wife['ar_name']})",
                                       value=bool(m["show_wife_name"]))))
@@ -546,7 +553,7 @@ class FamilyApp:
 
     def add_dialog(self, ref):
         labels = list(L.KINDS) if ref else ["شخص جديد (ذكر)", "شخص جديد (أنثى)"]
-        kind = ft.Dropdown(label="النوع", value="ابن" if ref else labels[0],
+        kind = dd(label="النوع", value="ابن" if ref else labels[0],
                            options=[ft.dropdown.Option(k) for k in labels])
         name = field(label="الاسم")
 
@@ -618,7 +625,7 @@ class FamilyApp:
         return None
 
     def occasion_dialog(self, pid):
-        typ = ft.Dropdown(label="النوع", value="other",
+        typ = dd(label="النوع", value="other",
                           options=[ft.dropdown.Option(k, v) for k, v in OCC_TYPES.items()])
         content = field(label="التفاصيل", multiline=True, min_lines=2, max_lines=5)
         date = field(label="التاريخ (2026-12-31) اختياري")
@@ -635,7 +642,7 @@ class FamilyApp:
         self.dialog("إضافة مناسبة", [typ, content, date], ok)
 
     def message_dialog(self, pid):
-        typ = ft.Dropdown(label="النوع", value="suggestion",
+        typ = dd(label="النوع", value="suggestion",
                           options=[ft.dropdown.Option(k, v) for k, v in MSG_TYPES.items()])
         text = field(label="الرسالة", multiline=True, min_lines=3, max_lines=6)
 
@@ -713,7 +720,7 @@ class FamilyApp:
                 ft.dropdown.Option(str(i), p["ar_name"])
                 for i, p in sorted(self.people.items(), key=lambda kv: kv[1]["ar_name"])]
             for pr in profs:
-                link = ft.Dropdown(label="ربط بفرد في الشجرة", options=opts,
+                link = dd(label="ربط بفرد في الشجرة", options=opts,
                                    value=str(pr["person_id"]) if pr.get("person_id") in self.people else "0")
                 sw = ft.Switch(label="موافَق عليه", value=bool(pr["is_approved"]))
 

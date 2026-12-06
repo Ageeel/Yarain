@@ -36,11 +36,32 @@ def contact_url(kind, v):
     return v if v.startswith("http") else "https://" + v
 
 
+SHADOW = ft.BoxShadow(blur_radius=12, color=ft.colors.with_opacity(0.18, ft.colors.BLACK),
+                      offset=ft.Offset(0, 4))
+
+
+def bg_gradient():
+    return ft.LinearGradient(begin=ft.alignment.top_center, end=ft.alignment.bottom_center,
+                             colors=["#FFFFFF", "#D6E4FA"])
+
+
 def field(*a, **kw):
-    """حقل نص بألوان سوداء واضحة."""
+    """حقل نص بألوان سوداء واضحة وحواف منحنية."""
     kw.setdefault("color", "black")
     kw.setdefault("border_color", "black")
     kw.setdefault("focused_border_color", BLUE)
     kw.setdefault("cursor_color", "black")
     kw.setdefault("label_style", ft.TextStyle(color="black"))
+    kw.setdefault("border_radius", 14)
+    kw.setdefault("filled", True)
+    kw.setdefault("fill_color", "white")
     return ft.TextField(*a, **kw)
+
+
+def dd(*a, **kw):
+    """قائمة منسدلة بنفس الشكل."""
+    kw.setdefault("border_radius", 14)
+    kw.setdefault("filled", True)
+    kw.setdefault("fill_color", "white")
+    kw.setdefault("border_color", "black")
+    return ft.Dropdown(*a, **kw)
