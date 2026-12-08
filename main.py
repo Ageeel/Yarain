@@ -855,4 +855,4 @@ if __name__ == "__main__":
     if os.environ.get("FAMILY_WEB"):          # للتجربة في المتصفح (Termux)
         ft.app(target=main, view=ft.AppView.WEB_BROWSER)
     else:
-        ft.app(target=main, view=ft.AppView.WEB_BROWSER, port=1111)
+        ft.app(target=main)
