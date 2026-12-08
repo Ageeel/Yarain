@@ -2,7 +2,8 @@
 import datetime as _dt
 
 KINDS = {
-    "شخص جديد (ذكر)": ("new", "M"), "شخص جديد (أنثى)": ("new", "F"),
+    "جد": ("new", "M"),
+    "جدة": ("new", "F"),
     "أب": ("father", "M"), "أم": ("mother", "F"),
     "أخ": ("sibling", "M"), "أخت": ("sibling", "F"),
     "ابن": ("child", "M"), "ابنة": ("child", "F"),

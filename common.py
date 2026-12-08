@@ -2,6 +2,7 @@
 import flet as ft
 
 BLUE = "#0B3FA0"   # الأزرق المستعمل في coin_version
+NAVY = "#145785"
 
 BG, BAR, LABEL, TXT = "#EAEEF1", "#AEBDC6", "#D0D8DD", "#1F2933"
 BOLD = ft.FontWeight.BOLD
@@ -38,6 +39,8 @@ def contact_url(kind, v):
 
 SHADOW = ft.BoxShadow(blur_radius=12, color=ft.colors.with_opacity(0.18, ft.colors.BLACK),
                       offset=ft.Offset(0, 4))
+FIELD_SHADOW = ft.BoxShadow(blur_radius=8, color=ft.colors.with_opacity(0.08, ft.colors.BLACK),
+                            offset=ft.Offset(0, 2))
 
 
 def bg_gradient():
@@ -54,26 +57,33 @@ def _rtl(cls, *a, **kw):
 
 
 def field(*a, **kw):
-    """حقل نص: ألوان سوداء، حواف منحنية، واتجاه يمين-يسار."""
+    """حقل نص بتصميم أنيق ومتناسق مع هوية التطبيق."""
     kw.setdefault("color", "black")
-    kw.setdefault("border_color", "black")
+    kw.setdefault("border_color", "#9DB8E8")
     kw.setdefault("focused_border_color", BLUE)
-    kw.setdefault("cursor_color", "black")
-    kw.setdefault("label_style", ft.TextStyle(color="black"))
-    kw.setdefault("border_radius", 14)
+    kw.setdefault("border_width", 1.2)
+    kw.setdefault("focused_border_width", 2)
+    kw.setdefault("cursor_color", BLUE)
+    kw.setdefault("label_style", ft.TextStyle(color="#374151", weight=ft.FontWeight.W_500))
+    kw.setdefault("border_radius", 16)
     kw.setdefault("filled", True)
     kw.setdefault("fill_color", "white")
+    kw.setdefault("content_padding", ft.padding.symmetric(horizontal=16, vertical=14))
     kw.setdefault("text_align", ft.TextAlign.RIGHT)
-    return _rtl(ft.TextField, *a, **kw)
+    tf = _rtl(ft.TextField, *a, **kw)
+    return ft.Container(tf, shadow=FIELD_SHADOW, border_radius=16)
 
 
 def dd(*a, **kw):
-    """قائمة منسدلة بنفس الشكل."""
-    kw.setdefault("border_radius", 14)
+    """قائمة منسدلة بنفس الطابع الأنيق."""
+    kw.setdefault("border_radius", 16)
     kw.setdefault("filled", True)
     kw.setdefault("fill_color", "white")
-    kw.setdefault("border_color", "black")
-    return _rtl(ft.Dropdown, *a, **kw)
+    kw.setdefault("border_color", "#9DB8E8")
+    kw.setdefault("focused_border_color", BLUE)
+    kw.setdefault("content_padding", ft.padding.symmetric(horizontal=16, vertical=12))
+    d = _rtl(ft.Dropdown, *a, **kw)
+    return ft.Container(d, shadow=FIELD_SHADOW, border_radius=16)
 
 
 def header(title, actions=None, back=None):

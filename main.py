@@ -1,3 +1,4 @@
+import datetime
 import mimetypes
 import os
 import time
@@ -10,8 +11,15 @@ import coin_version
 import logic as L
 
 from common import (BAR, BG, BOLD, CONTACT_FIELDS, CONTACT_ICONS, LABEL, MARRIAGE_STATUS,
-                    MSG_TYPES, OCC_TYPES, SHADOW, TXT, BLUE, bg_gradient, contact_url, dd, err,
+                    MSG_TYPES, OCC_TYPES, SHADOW, TXT, BLUE, NAVY, bg_gradient, contact_url, dd, err,
                     field, page_view)
+
+
+def _unwrap(control_or_box):
+    """يستخرج العنصر الداخلي (TextField أو Dropdown) إن كان مغلفاً بـ Container."""
+    if isinstance(control_or_box, ft.Container) and isinstance(control_or_box.content, (ft.TextField, ft.Dropdown)):
+        return control_or_box.content
+    return control_or_box
 
 
 class FamilyApp:
@@ -46,8 +54,22 @@ class FamilyApp:
         return bool(self.is_admin or self.profile.get("person_id") == pid
                     or (p and p.get("created_by") == self.uid))
 
-    def snack(self, msg):
-        self.page.snack_bar = ft.SnackBar(ft.Text(msg))
+    def snack(self, msg, success=None):
+        text_str = str(msg)
+        if success is None:
+            success = text_str.strip().startswith("تم")
+        bgcolor = ft.colors.TEAL_400 if success else None
+        txt = ft.Text(
+            text_str,
+            text_align=ft.TextAlign.CENTER,
+            color="white" if success else None,
+        )
+        sb_kwargs = {
+            "content": ft.Container(txt, alignment=ft.alignment.center),
+        }
+        if bgcolor is not None:
+            sb_kwargs["bgcolor"] = bgcolor
+        self.page.snack_bar = ft.SnackBar(**sb_kwargs)
         self.page.snack_bar.open = True
         self.page.update()
 
@@ -139,12 +161,13 @@ class FamilyApp:
         self.spouses = L.build_spouses(self.people, self.marriages)
 
     def login_view(self):
-        email = field(label="البريد الإلكتروني", keyboard_type=ft.KeyboardType.EMAIL)
-        pw = field(label="كلمة المرور", password=True, can_reveal_password=True)
-        name = field(label="الاسم الكامل", visible=False)
+        email_box = field(label="البريد الإلكتروني", keyboard_type=ft.KeyboardType.EMAIL)
+        pw_box = field(label="كلمة المرور", password=True, can_reveal_password=True)
+        name_box = field(label="الاسم الكامل", visible=False)
+        email, pw, name = _unwrap(email_box), _unwrap(pw_box), _unwrap(name_box)
         msg = ft.Text(color="red")
         mode = {"signup": False}
-        btn = ft.ElevatedButton("دخول")
+        btn = ft.ElevatedButton("أبدأ الإدارة", width=float("inf"), height=45, bgcolor=NAVY, color="white")
         toggle = ft.TextButton("ليس لديك حساب؟ إنشاء حساب", visible=not config.ADMIN_ONLY)
 
         def flip(e):
@@ -183,14 +206,23 @@ class FamilyApp:
         card = ft.Container(
             ft.Column([
                 ft.Image(src="icon.png", width=96, height=96, fit=ft.ImageFit.CONTAIN),
-                ft.Text("أسرة يارين", size=24, weight=BOLD, color=TXT),
-                name, email, pw, msg, btn, toggle],
-                horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=12),
+                ft.Text("أسرة يارين", size=24, weight=BOLD, color=NAVY),
+                name_box, email_box, pw_box, msg, btn, toggle],
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                alignment=ft.MainAxisAlignment.CENTER,
+                spacing=12),
             bgcolor="white", border_radius=24, padding=24, shadow=SHADOW,
+            width=420,
+            height=400,
             animate_opacity=400)
-        return ft.View("/login", [ft.Container(card, gradient=bg_gradient(), expand=True,
-                                               alignment=ft.alignment.center, padding=20)],
-                       bgcolor=BG, padding=0)
+        return ft.View(
+            "/login",
+            [ft.Container(card, expand=True, alignment=ft.alignment.center, padding=20)],
+            bgcolor=BG,
+            padding=0,
+            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            vertical_alignment=ft.MainAxisAlignment.CENTER,
+        )
 
     def pending_view(self):
         def check(e):
@@ -417,14 +449,64 @@ class FamilyApp:
         else:
             self.sb.table(table).insert({**data, "person_id": pid}).execute()
 
+    def _open_picker(self, picker: ft.DatePicker):
+        if hasattr(self.page, "open"):
+            self.page.open(picker)
+        else:
+            picker.open = True
+            self.page.update()
+
+    def _date_control(self, label: str, initial_str: str | None):
+        _, parsed = L.parse_date(initial_str or "")
+        initial_dt = datetime.date.fromisoformat(parsed) if parsed else None
+        display_box = field(label=label, value=parsed or "", read_only=True)
+        display = _unwrap(display_box)
+
+        def on_change(e):
+            val = getattr(e.control, "value", None) or picker.value
+            if val:
+                d = val.date() if isinstance(val, datetime.datetime) else val
+                display.value = d.isoformat()
+                self.page.update()
+
+        picker = ft.DatePicker(
+            value=initial_dt or datetime.date(2000, 1, 1),
+            first_date=datetime.date(1850, 1, 1),
+            last_date=datetime.date(2100, 12, 31),
+            on_change=on_change,
+        )
+        if picker not in self.page.overlay:
+            self.page.overlay.append(picker)
+
+        display.on_click = lambda e, p=picker: self._open_picker(p)
+
+        def clear_date(e):
+            display.value = ""
+            self.page.update()
+
+        row = ft.Row([
+            ft.Container(display_box, expand=True),
+            ft.IconButton(ft.icons.CALENDAR_MONTH, icon_color=BLUE, tooltip="اختيار التاريخ",
+                          on_click=lambda e, p=picker: self._open_picker(p)),
+            ft.IconButton(ft.icons.CLEAR, icon_color="#6B7280", tooltip="مسح التاريخ",
+                          on_click=clear_date),
+        ], spacing=2, vertical_alignment=ft.CrossAxisAlignment.CENTER)
+        return display, row
+
     def edit_view(self, pid):
         p = self.people[pid]
         about, con = self.fetch_one("about_persons", pid), self.fetch_one("contacts", pid)
         f = {}
 
         def tf(key, label, src, **kw):
-            f[key] = field(label=label, value=src.get(key) or "", **kw)
-            return f[key]
+            box = field(label=label, value=src.get(key) or "", **kw)
+            f[key] = _unwrap(box)
+            return box
+
+        birth_field, birth_row = self._date_control("تاريخ الميلاد", p.get("birth_date"))
+        death_field, death_row = self._date_control("تاريخ الوفاة", p.get("death_date"))
+        f["birth_date"] = birth_field
+        f["death_date"] = death_field
 
         deceased = ft.Switch(label="متوفى", value=bool(p.get("is_deceased")))
         home_sw = ft.Switch(label="يظهر في الرئيسية (من أجداد العائلة)",
@@ -436,17 +518,19 @@ class FamilyApp:
                 sid = m["person2_id"] if m["person1_id"] == pid else m["person1_id"]
                 sp = self.people[sid]
                 wife = sp if sp["gender"] == "F" else p
+                st_box = dd(label=f"الزواج من {sp['ar_name']}", value=m["status"],
+                            options=[ft.dropdown.Option(k, v) for k, v in MARRIAGE_STATUS.items()])
                 mcs.append((m,
-                            dd(label=f"الزواج من {sp['ar_name']}", value=m["status"],
-                                        options=[ft.dropdown.Option(k, v) for k, v in MARRIAGE_STATUS.items()]),
+                            _unwrap(st_box),
+                            st_box,
                             ft.Switch(label=f"إظهار اسم الزوجة ({wife['ar_name']})",
                                       value=bool(m["show_wife_name"]))))
 
         controls = [
             tf("ar_name", "الاسم بالعربي", p), tf("en_name", "الاسم بالإنجليزي", p),
-            tf("birth_date", "تاريخ الميلاد (2000-05-17)", p), tf("birth_place", "مكان الميلاد", p),
+            birth_row, tf("birth_place", "مكان الميلاد", p),
             tf("living_at", "يسكن في", p), deceased, home_sw,
-            tf("death_date", "تاريخ الوفاة (2000-05-17)", p),
+            death_row,
             ft.Divider(),
             tf("education_level", "المستوى التعليمي", about), tf("studied_at", "درس في", about),
             tf("job", "الوظيفة", about), tf("interests", "الاهتمامات", about),
@@ -456,8 +540,8 @@ class FamilyApp:
         ]
         if mcs:
             controls.append(ft.Divider())
-            for _, st, sw in mcs:
-                controls += [st, sw]
+            for _, _, st_box, sw in mcs:
+                controls += [st_box, sw]
 
         def n(k):
             return (f[k].value or "").strip() or None
@@ -467,34 +551,50 @@ class FamilyApp:
                 self.snack("الاسم العربي مطلوب")
                 return
             ok1, bd = L.parse_date(f["birth_date"].value)
-            ok2, dd = L.parse_date(f["death_date"].value)
+            ok2, dd_val = L.parse_date(f["death_date"].value)
             if not (ok1 and ok2):
                 self.snack("صيغة التاريخ: 2000-05-17")
                 return
-            dead = bool(deceased.value or dd)
+            dead = bool(deceased.value or dd_val)
             if not dead:
-                dd = None
+                dd_val = None
             try:
                 upd = {"ar_name": n("ar_name"), "en_name": n("en_name"), "birth_date": bd,
                        "birth_place": n("birth_place"), "living_at": n("living_at"),
-                       "is_deceased": dead, "death_date": dd}
+                       "is_deceased": dead, "death_date": dd_val}
                 if home_sw.visible:
                     upd["show_on_home"] = bool(home_sw.value)
                 self.sb.table("persons").update(upd).eq("id", pid).execute()
                 self.save_one("about_persons", pid, {k: n(k) for k in (
                     "about_me", "interests", "studied_at", "job", "education_level")})
                 self.save_one("contacts", pid, {k: n(k) for k, _ in CONTACT_FIELDS})
-                for m, st, sw in mcs:
+                for m, st, _, sw in mcs:
                     if st.value != m["status"] or bool(sw.value) != bool(m["show_wife_name"]):
                         self.sb.table("marriages").update({
                             "status": st.value, "show_wife_name": bool(sw.value)}).eq("id", m["id"]).execute()
                 self.reload()
-                self.snack("تم الحفظ")
+                self.snack("تم الحفظ", success=True)
                 self.back()
             except Exception as ex:
                 self.snack(err(ex))
 
-        controls.append(ft.ElevatedButton("حفظ", icon=ft.icons.SAVE, on_click=save))
+        save_btn = ft.Container(
+            ft.ElevatedButton(
+                content=ft.Text("حفظ", size=16, weight=BOLD, color="white"),
+                bgcolor=ft.colors.TEAL_400,
+                color="white",
+                height=48,
+                width=float("inf"),
+                style=ft.ButtonStyle(
+                    shape=ft.RoundedRectangleBorder(radius=16),
+                ),
+                on_click=save,
+            ),
+            shadow=SHADOW,
+            border_radius=16,
+            margin=ft.margin.only(top=6),
+        )
+        controls.append(save_btn)
         return page_view(f"/edit/{pid}", "تعديل البيانات", ft.ListView(controls, expand=True, spacing=10, padding=12), back=self.back)
 
     # ---------------- رفع الصورة ----------------
@@ -527,7 +627,7 @@ class FamilyApp:
     # ---------------- الحوارات ----------------
     def dialog(self, title, controls, on_ok, ok_text="حفظ"):
         msg = ft.Text(color="red")
-        dlg = ft.AlertDialog(modal=True, title=ft.Text(title))
+        dlg = ft.AlertDialog(modal=True, title=ft.Text(title, text_align="center", size=17))
 
         def close(e=None):
             dlg.open = False
@@ -546,16 +646,21 @@ class FamilyApp:
                 self.refresh()
 
         dlg.content = ft.Column([*controls, msg], tight=True, scroll=ft.ScrollMode.AUTO)
-        dlg.actions = [ft.TextButton(ok_text, on_click=ok), ft.TextButton("إلغاء", on_click=close)]
+        dlg.actions_alignment = ft.MainAxisAlignment.CENTER
+        dlg.actions = [
+            ft.TextButton("إلغاء", on_click=close),
+            ft.ElevatedButton(ok_text, on_click=ok, bgcolor=ft.colors.TEAL_400, height=45, color=ft.colors.WHITE)
+        ]
         self.page.dialog = dlg
         dlg.open = True
         self.page.update()
 
     def add_dialog(self, ref):
-        labels = list(L.KINDS) if ref else ["شخص جديد (ذكر)", "شخص جديد (أنثى)"]
-        kind = dd(label="النوع", value="ابن" if ref else labels[0],
-                           options=[ft.dropdown.Option(k) for k in labels])
-        name = field(label="الاسم")
+        labels = list(L.KINDS) if ref else ["جد", "جدة"]
+        kind_box = dd(label="الفرد", value="ابن" if ref else labels[0],
+                      options=[ft.dropdown.Option(k) for k in labels])
+        name_box = field(label="الاسم")
+        kind, name = _unwrap(kind_box), _unwrap(name_box)
 
         def ok():
             nm = (name.value or "").strip()
@@ -563,7 +668,7 @@ class FamilyApp:
                 return "اكتب الاسم"
             return self.add_relative(ref, kind.value, nm)
 
-        self.dialog("إضافة فرد", [kind, name], ok)
+        self.dialog("إضافة فرد", [kind_box, name_box], ok)
 
     def add_marriage(self, a, b):
         male, female = (a, b) if self.people[a]["gender"] == "M" else (b, a)
@@ -625,10 +730,11 @@ class FamilyApp:
         return None
 
     def occasion_dialog(self, pid):
-        typ = dd(label="النوع", value="other",
-                          options=[ft.dropdown.Option(k, v) for k, v in OCC_TYPES.items()])
-        content = field(label="التفاصيل", multiline=True, min_lines=2, max_lines=5)
-        date = field(label="التاريخ (2026-12-31) اختياري")
+        typ_box = dd(label="النوع", value="other",
+                     options=[ft.dropdown.Option(k, v) for k, v in OCC_TYPES.items()])
+        content_box = field(label="التفاصيل", multiline=True, min_lines=2, max_lines=5)
+        date_box = field(label="التاريخ (2026-12-31) اختياري")
+        typ, content, date = _unwrap(typ_box), _unwrap(content_box), _unwrap(date_box)
 
         def ok():
             good, d = L.parse_date(date.value)
@@ -639,22 +745,23 @@ class FamilyApp:
                 "content": (content.value or "").strip() or None, "incoming_at": d}).execute()
             return None
 
-        self.dialog("إضافة مناسبة", [typ, content, date], ok)
+        self.dialog("إضافة مناسبة", [typ_box, content_box, date_box], ok)
 
     def message_dialog(self, pid):
-        typ = dd(label="النوع", value="suggestion",
-                          options=[ft.dropdown.Option(k, v) for k, v in MSG_TYPES.items()])
-        text = field(label="الرسالة", multiline=True, min_lines=3, max_lines=6)
+        typ_box = dd(label="النوع", value="suggestion",
+                     options=[ft.dropdown.Option(k, v) for k, v in MSG_TYPES.items()])
+        text_box = field(label="الرسالة", multiline=True, min_lines=3, max_lines=6)
+        typ, text = _unwrap(typ_box), _unwrap(text_box)
 
         def ok():
             t = (text.value or "").strip()
             if not t:
                 return "اكتب الرسالة"
             self.sb.table("messages").insert({"type": typ.value, "message": t, "person_id": pid}).execute()
-            self.snack("تم إرسال الرسالة للمشرف")
+            self.snack("تم إرسال الرسالة للمشرف", success=True)
             return None
 
-        self.dialog("رسالة للمشرف", [typ, text], ok, "إرسال")
+        self.dialog("رسالة للمشرف", [typ_box, text_box], ok, "إرسال")
 
     # ---------------- الإشعارات ----------------
     def notifications_view(self):
@@ -716,8 +823,9 @@ class FamilyApp:
                 ft.dropdown.Option(str(i), p["ar_name"])
                 for i, p in sorted(self.people.items(), key=lambda kv: kv[1]["ar_name"])]
             for pr in profs:
-                link = dd(label="ربط بفرد في الشجرة", options=opts,
-                                   value=str(pr["person_id"]) if pr.get("person_id") in self.people else "0")
+                link_box = dd(label="ربط بفرد في الشجرة", options=opts,
+                              value=str(pr["person_id"]) if pr.get("person_id") in self.people else "0")
+                link = _unwrap(link_box)
                 sw = ft.Switch(label="موافَق عليه", value=bool(pr["is_approved"]))
 
                 def save(e, uid=pr["id"], sw=sw, link=link):
@@ -725,12 +833,12 @@ class FamilyApp:
                         self.sb.rpc("admin_set_member", {
                             "p_user": uid, "p_approved": bool(sw.value),
                             "p_person": int(link.value) or None}).execute()
-                        self.snack("تم الحفظ")
+                        self.snack("تم الحفظ", success=True)
                     except Exception as ex:
                         self.snack(err(ex))
                 items.append(ft.Card(ft.Container(ft.Column([
                     ft.Text(pr.get("full_name") or str(pr["id"])[:8], weight=BOLD, color=TXT),
-                    sw, link, ft.ElevatedButton("حفظ", on_click=save)]), padding=12)))
+                    sw, link_box, ft.ElevatedButton("حفظ", on_click=save)]), padding=12)))
         except Exception as ex:
             items.append(ft.Text(err(ex), color="red"))
         return page_view("/members", "الأعضاء", ft.ListView(items, expand=True, spacing=8, padding=12), back=self.back)
@@ -747,4 +855,4 @@ if __name__ == "__main__":
     if os.environ.get("FAMILY_WEB"):          # للتجربة في المتصفح (Termux)
         ft.app(target=main, view=ft.AppView.WEB_BROWSER)
     else:
-        ft.app(target=main)
+        ft.app(target=main, view=ft.AppView.WEB_BROWSER, port=1111)
